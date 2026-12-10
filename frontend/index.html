@@ -1,0 +1,78 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexaDesk · Mesa de Ayuda Inteligente</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #F8FAFC; margin: 0; padding: 20px; color: #1E293B; }
+    header { background: #1B4F4B; color: #fff; padding: 16px 24px; border-radius: 8px; margin-bottom: 20px; }
+    .card { background: #fff; border: 1px solid #CBD5E1; border-radius: 8px; padding: 20px; max-width: 720px; margin: auto; }
+    input, select, textarea, button { width: 100%; padding: 10px; margin-top: 8px; margin-bottom: 14px; border-radius: 6px; border: 1px solid #94A3B8; box-sizing: border-box; }
+    button { background: #1B4F4B; color: #fff; font-weight: bold; cursor: pointer; border: none; }
+    button.n2 { background: #B91C1C; }
+    .badge { display: inline-block; background: #DCFCE7; color: #166534; padding: 6px 12px; border-radius: 6px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>NexaDesk · Mesa de Ayuda Multitenant (IA N1 + QR + Escalamiento N2)</h2>
+  </header>
+
+  <div class="card">
+    <h3>1. Registrar Consulta, Modificacion o Escaneo QR</h3>
+    <input id="qr" placeholder="Codigo QR Equipo (ej. QR-NEXA-002)" value="QR-NEXA-002" />
+    <select id="tipo">
+      <option value="CONSULTA">Consulta Tecnica</option>
+      <option value="MODIFICACION">Modificacion de Configuracion / Permisos</option>
+      <option value="SOPORTE">Incidencia Hardware / Software</option>
+    </select>
+    <textarea id="desc" rows="3" placeholder="Describe tu requerimiento..."></textarea>
+    <button onclick="crearTicket()">Generar Ticket Unico e Iniciar IA N1</button>
+
+    <div id="zonaTicket" style="display:none; margin-top: 16px;">
+      <p>Ticket Activo: <span class="badge" id="ticketCodigo"></span></p>
+      <p id="respuestaIA" style="background:#F1F5F9; padding:12px; border-radius:6px;"></p>
+      <button class="n2" onclick="escalarN2()">Hablar con Tecnico Especialista N2 (Mismo Ticket)</button>
+    </div>
+  </div>
+
+  <script>
+    const API = "http://127.0.0.1:8000/api/v1";
+    let ticketActualId = null;
+
+    async function crearTicket() {
+      const res = await fetch(`${API}/tickets/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Tenant-ID": "1" },
+        body: JSON.stringify({
+          codigo_qr: document.getElementById("qr").value,
+          tipo_operacion: document.getElementById("tipo").value,
+          descripcion: document.getElementById("desc").value
+        })
+      });
+      const data = await res.json();
+      ticketActualId = data.id;
+      document.getElementById("zonaTicket").style.display = "block";
+      document.getElementById("ticketCodigo").innerText = data.codigo_unico;
+
+      const resIA = await fetch(`${API}/tickets/${ticketActualId}/ia-asistencia/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Tenant-ID": "1" },
+        body: JSON.stringify({ mensaje: document.getElementById("desc").value })
+      });
+      const dataIA = await resIA.json();
+      document.getElementById("respuestaIA").innerText = dataIA.respuesta_ia;
+    }
+
+    async function escalarN2() {
+      const res = await fetch(`${API}/tickets/${ticketActualId}/escalar-n2/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Tenant-ID": "1" }
+      });
+      const data = await res.json();
+      alert(data.mensaje);
+    }
+  </script>
+</body>
+</html>
